@@ -93,13 +93,13 @@ footer{text-align:center;color:#668096;font-size:11px;padding:25px}
 
 <div class="grid two">
   <article class="card">
-    <h2>📶 Conectar HC-05 por Bluetooth</h2>
-    <p class="muted">Emparelhe o HC-05 nas configurações Bluetooth do Windows. Depois clique abaixo e escolha a porta serial Bluetooth do HC-05. Não precisa conectar o Arduino por USB.</p>
-    <button id="connect">Conectar HC-05</button>
-    <button id="disconnect" class="ghost">Desconectar HC-05</button>
+    <h2>📶 Conexão Bluetooth com HC-05</h2>
+    <p class="muted">No computador, deixe o HC-05 emparelhado nas configurações Bluetooth do Windows. Clique em permitir acesso, escolha a porta Bluetooth do HC-05 na janela do navegador e autorize. O site receberá as leituras e atualizará os gráficos automaticamente. Não conecte o Arduino por USB.</p>
+    <button id="connect">📲 Permitir acesso e conectar HC-05</button>
+    <button id="disconnect" class="ghost">Desconectar</button>
     <button id="demo" class="ghost">Dados de demonstração</button>
-    <p id="serialMsg" class="msg">Aguardando conexão com o HC-05.</p>
-    <small>O Arduino deve enviar uma linha por leitura, terminada em quebra de linha, a 9600 baud. Formato: temperatura;umidade;HallA0;HallDigital</small>
+    <p id="serialMsg" class="msg" role="status" aria-live="polite">Bluetooth aguardando autorização.</p>
+    <small>Compatibilidade: Chrome ou Edge no computador, em HTTPS. O HC-05 envia uma linha por leitura a 9600 baud: temperatura;umidade;HallA0;HallDigital. Em celulares, o navegador não oferece acesso direto ao Bluetooth clássico do HC-05.</small>
   </article>
   <article class="card">
     <h2>🧠 Inteligência da estação</h2>
@@ -488,8 +488,12 @@ async function closeSerialPort() {
 }
 
 $("connect").onclick=async()=>{
+  if(!window.isSecureContext) {
+    $("serialMsg").textContent="Por segurança, abra o site pelo endereço HTTPS do GitHub Pages.";
+    return;
+  }
   if(!("serial" in navigator)) {
-    $("serialMsg").textContent="Use Chrome ou Edge atualizado em um site HTTPS para conectar o HC-05 por Bluetooth.";
+    $("serialMsg").textContent="Este navegador não oferece conexão serial Bluetooth. Use Chrome ou Edge atualizado no computador. O Bluetooth clássico HC-05 não funciona pela API Bluetooth de celulares.";
     return;
   }
   if(serialConnecting) return;
@@ -504,7 +508,8 @@ $("connect").onclick=async()=>{
   $("serialMsg").textContent="Selecione a porta Bluetooth do HC-05...";
 
   try {
-    // O usuário seleciona a porta COM Bluetooth criada pelo Windows.
+    // O navegador abre o seletor de portas. O usuário escolhe a porta COM
+    // Bluetooth do HC-05 emparelhado no Windows e concede permissão ao site.
     port=await navigator.serial.requestPort();
 
     if(port.readable && port.readable.locked) {
@@ -526,7 +531,7 @@ $("connect").onclick=async()=>{
 
     reader=port.readable.getReader();
     serialReading=true;
-    $("serialMsg").textContent="HC-05 conectado! Aguardando dados do Arduino...";
+    $("serialMsg").textContent="HC-05 autorizado e conectado! Recebendo dados do Arduino...";
     $("connectionStatus").textContent="● HC-05 conectado";
 
     const decoder=new TextDecoder();
@@ -544,7 +549,14 @@ $("connect").onclick=async()=>{
     }
     if(!stopSerial) $("serialMsg").textContent="Conexão Bluetooth encerrada. Você pode conectar novamente.";
   } catch(e) {
-    $("serialMsg").textContent="Falha na conexão Bluetooth: "+(e.message||"Erro desconhecido");
+    const detail = e.name==="NotFoundError"
+      ? "Nenhuma porta foi selecionada. Clique novamente e escolha o HC-05."
+      : e.name==="SecurityError"
+        ? "O navegador bloqueou o acesso. Abra o site em HTTPS e autorize a conexão."
+        : e.name==="NetworkError"
+          ? "Não foi possível abrir a porta. Confira se o HC-05 está emparelhado e se outra aplicação não está usando a porta COM."
+          : (e.message||"Erro desconhecido");
+    $("serialMsg").textContent="Falha na conexão Bluetooth: "+detail;
     $("connectionStatus").textContent="● Modo local";
     console.error("Erro HC-05:",e);
   } finally {
