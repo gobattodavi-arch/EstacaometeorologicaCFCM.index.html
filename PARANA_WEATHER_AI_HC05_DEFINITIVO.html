@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>PARANÁ WEATHER AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:#edf5ff;font-family:Segoe UI,Arial,sans-serif}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 15% 5%,#123c57,transparent 38%),radial-gradient(ellipse at 90% 30%,#17364c,transparent 35%)}
+header{padding:20px 5%;border-bottom:1px solid #ffffff20;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:900;letter-spacing:1px;font-size:19px}
+.brand b{color:#4dd9c0}
+main{width:min(1150px,94%);margin:30px auto}
+.card,.metric{background:#101f30ed;border:1px solid #ffffff18;border-radius:17px;padding:20px;box-shadow:0 12px 35px #0003;margin-bottom:16px}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+h1{font-size:clamp(25px,4vw,38px);margin:8px 0}
+h2{font-size:19px;margin:0}
+h3{font-size:14px;color:#b8d2e2}
+p{line-height:1.5}
+.muted,small{color:#91a7bb}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#4dd9c0;font-weight:bold}
+.status,.pill{font-size:11px;color:#4dd9c0;border:1px solid #4dd9c055;border-radius:20px;padding:8px 11px}
+.grid{display:grid;gap:14px}
+.metrics{grid-template-columns:repeat(4,1fr)}
+.two{grid-template-columns:1fr 1fr}
+.metric span{color:#9eb4c7;font-size:13px}
+.metric strong{display:block;font-size:29px;margin:12px 0}
+button{border:0;border-radius:9px;background:#32c9ae;color:#041b1b;font-weight:bold;padding:12px 16px;cursor:pointer;margin:3px}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.5;cursor:wait}
+button.ghost{background:#203449;color:#e8f4ff}
+input{background:#081523;border:1px solid #2c4358;border-radius:9px;padding:13px;color:white;width:100%;font-size:15px}
+.chat{height:300px;overflow:auto;background:#091725;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.bubble{padding:12px 14px;border-radius:13px;max-width:88%;font-size:14px;line-height:1.55;white-space:pre-wrap}
+.bot{background:#1a3447;align-self:flex-start}
+.user{background:#176c60;align-self:flex-end}
+.chatentry{display:flex;gap:7px;margin-top:12px}
+.chatentry input{flex:1;min-width:0}
+.chartGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.chartBox{background:#091725;border-radius:13px;padding:14px;min-width:0}
+.chartBox canvas{width:100%;max-height:230px}
+.compareForm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.compareForm button{grid-column:1/-1}
+.compareStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.compareStat{background:#091725;border:1px solid #ffffff12;border-radius:12px;padding:14px}
+.compareStat strong{display:block;font-size:23px;margin-top:7px;color:#4dd9c0}
+.compareHint{font-size:12px;color:#91a7bb}
+@media(max-width:760px){.compareForm{grid-template-columns:1fr 1fr}.compareStats{grid-template-columns:1fr}}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:11px;border-bottom:1px solid #ffffff15}
+th{color:#69dcca}
+.msg{font-size:12px;color:#ffca79}
+.voiceStatus{font-size:12px;color:#91a7bb}
+footer{text-align:center;color:#668096;font-size:11px;padding:25px}
+@media(max-width:760px){.metrics{grid-template-columns:1fr 1fr}.two,.chartGrid{grid-template-columns:1fr}.welcome{align-items:flex-start;flex-direction:column}.chatentry{flex-wrap:wrap}.chatentry input{width:100%;flex-basis:100%}}
+</style>
+</head>
+<body>
+
+  <div class="spinner"></div>
+  <div class="muted">Preparando o cérebro meteorológico...</div>
+</div>
+
+<div class="bg"></div>
+
+<header>
+  <div class="brand">🌦️ PARANÁ <b>WEATHER AI</b></div>
+  <span class="status" id="connectionStatus">● Modo local</span>
+</header>
+
+<main>
+<section class="welcome">
+  <div>
+    <div class="eyebrow">CENTRAL METEOROLÓGICA INTELIGENTE</div>
+    <h1>Olá! Bem-vindo à estação 👋</h1>
+    <p class="muted">Sua central de observação meteorológica está pronta.</p>
+  </div>
+  <div>
+    <button id="activateVoice">🔊 Ativar voz</button>
+    <button id="stopVoice" class="ghost">🔇 Silenciar</button>
+  </div>
+</section>
+
+<div class="grid metrics">
+  <article class="metric"><span>🌡️ Temperatura</span><strong id="temp">-- °C</strong><small id="tempNote">Aguardando leitura</small></article>
+  <article class="metric"><span>💧 Umidade</span><strong id="humidity">-- %</strong><small>Umidade relativa</small></article>
+  <article class="metric"><span>🧲 Hall analógico</span><strong id="hallA">--</strong><small>Leitura analógica</small></article>
+  <article class="metric"><span>📡 Medições</span><strong id="count">0</strong><small>Registros locais</small></article>
+</div>
+
+<div class="grid two">
+  <article class="card">
+    <h2>📶 Conectar HC-05 por Bluetooth</h2>
+    <p class="muted">Emparelhe o HC-05 nas configurações Bluetooth do Windows. Depois clique abaixo e escolha a porta serial Bluetooth do HC-05. Não precisa conectar o Arduino por USB.</p>
+    <button id="connect">Conectar HC-05</button>
+    <button id="disconnect" class="ghost">Desconectar HC-05</button>
+    <button id="demo" class="ghost">Dados de demonstração</button>
+    <p id="serialMsg" class="msg">Aguardando conexão com o HC-05.</p>
+    <small>O Arduino deve enviar uma linha por leitura, terminada em quebra de linha, a 9600 baud. Formato: temperatura;umidade;HallA0;HallDigital</small>
+  </article>
+  <article class="card">
+    <h2>🧠 Inteligência da estação</h2>
+    <p id="analysis">Aguardando as primeiras medições.</p>
+    <button id="speakAnalysis" class="ghost">🔊 Ouvir análise</button>
+  </article>
+</div>
+
+<article class="card">
+  <h2>📊 Painel de gráficos</h2>
+  <p class="muted">Gráficos atualizados com as leituras recebidas e também a cada hora.</p>
+  <div class="chartGrid">
+    <div class="chartBox"><h3>Temperatura: linha</h3><canvas id="lineChart"></canvas></div>
+    <div class="chartBox"><h3>Temperatura: barras</h3><canvas id="barChart"></canvas></div>
+    <div class="chartBox"><h3>Distribuição de temperatura</h3><canvas id="pieChart"></canvas></div>
+    <div class="chartBox"><h3>Umidade: rosca</h3><canvas id="doughnutChart"></canvas></div>
+    <div class="chartBox"><h3>Comparação dos sensores: radar</h3><canvas id="radarChart"></canvas></div>
+    <div class="chartBox"><h3>Temperatura: área polar</h3><canvas id="polarChart"></canvas></div>
+    <div class="chartBox"><h3>Temperatura e umidade: dispersão</h3><canvas id="scatterChart"></canvas></div>
+    <div class="chartBox"><h3>Leituras: bolhas</h3><canvas id="bubbleChart"></canvas></div>
+  </div>
+  <p class="muted" id="chartStatus">Aguardando medições.</p>
+</article>
+
+<article class="card" id="comparisonSection">
+  <h2>🗺️ Comparação com outras cidades do Paraná</h2>
+  <p class="muted">Compare a leitura atual da sua estação em Guarapuava com dados de outras cidades. Cadastre os valores medidos ou consultados por você, incluindo a origem.</p>
+  <div class="compareStats">
+    <div class="compareStat"><span class="muted">🔥 Cidade mais quente</span><strong id="warmestCity">--</strong><small id="warmestTemp">Sem dados</small></div>
+    <div class="compareStat"><span class="muted">❄️ Cidade mais fria</span><strong id="coldestCity">--</strong><small id="coldestTemp">Sem dados</small></div>
+    <div class="compareStat"><span class="muted">📍 Cidades comparadas</span><strong id="cityCount">0</strong><small>Inclui Guarapuava quando houver leitura</small></div>
+  </div>
+  <form id="stationForm" class="compareForm">
+    <input id="stationCity" placeholder="Cidade (ex.: Curitiba)" required maxlength="45">
+    <input id="stationTemp" type="number" step="0.1" placeholder="Temperatura °C" required>
+    <input id="stationHumidity" type="number" min="0" max="100" step="0.1" placeholder="Umidade %" required>
+    <input id="stationSource" placeholder="Fonte (ex.: medição local)" maxlength="80">
+    <button type="submit">＋ Adicionar cidade à comparação</button>
+  </form>
+  <div class="chartBox"><h3>Temperatura por cidade</h3><canvas id="stationChart"></canvas></div>
+  <div class="tablewrap" style="margin-top:14px">
+    <table>
+      <thead><tr><th>Cidade</th><th>Temperatura</th><th>Umidade</th><th>Origem / horário</th><th>Ação</th></tr></thead>
+      <tbody id="stationRows"><tr><td colspan="5">Cadastre outras cidades para começar a comparação.</td></tr></tbody>
+    </table>
+  </div>
+  <p class="compareHint" id="comparisonStatus">Os dados cadastrados ficam salvos neste navegador. A leitura de Guarapuava vem do HC-05 conectado.</p>
+</article>
+
+<article class="card">
+  <h2>🤖 Converse com a Paraná Weather AI</h2>
+  <p class="muted">Converse sobre a estação, meteorologia, Arduino, sensores, ciência, funcionamento e futuras melhorias.</p>
+  <div class="chat" id="chat"></div>
+  <div class="chatentry">
+    <input id="question" placeholder="Converse comigo sobre a estação...">
+    <button id="send">Enviar</button>
+    <button id="listen" class="ghost" title="Falar com a IA">🎙️</button>
+  </div>
+  <p class="voiceStatus" id="voiceStatus">Voz pronta para conversar.</p>
+</article>
+
+<article class="card">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+    <h2>📚 Histórico da estação</h2>
+    <div>
+      <button id="export" class="ghost">Exportar CSV</button>
+      <button id="clear" class="ghost">Limpar histórico</button>
+    </div>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Data e hora</th><th>Temperatura</th><th>Umidade</th><th>Hall A0</th><th>Hall digital</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5">Nenhuma medição.</td></tr></tbody>
+    </table>
+  </div>
+</article>
+</main>
+
+<footer>PARANÁ WEATHER AI · Projeto experimental de estação meteorológica</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let readings = [];
+let charts = {};
+let port = null;
+let reader = null;
+let voiceEnabled = true;
+let conversation = [];
+let facts = [];
+let stations = [];
+let stationChart = null;
+let serialConnecting = false;
+let serialReading = false;
+let stopSerial = false;
+
+const fmt = n => Number(n).toFixed(1);
+
+function loadArray(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch(e) {
+    return [];
+  }
+}
+
+readings = loadArray("pwaReadings");
+conversation = loadArray("pwaChat");
+facts = loadArray("pwaFacts");
+stations = loadArray("pwaStations");
+
+function saveData() {
+  try {
+    localStorage.setItem("pwaReadings",JSON.stringify(readings));
+    localStorage.setItem("pwaChat",JSON.stringify(conversation));
+    localStorage.setItem("pwaFacts",JSON.stringify(facts));
+    localStorage.setItem("pwaStations",JSON.stringify(stations));
+  } catch(e) {
+    console.error("Não foi possível salvar os dados:",e);
+  }
+}
+
+/* VOZ */
+
+function getBrazilianVoice() {
+  if(!("speechSynthesis" in window)) return null;
+  const voices = speechSynthesis.getVoices();
+  return voices.find(v=>v.lang && v.lang.toLowerCase()==="pt-br")
+    || voices.find(v=>v.lang && v.lang.toLowerCase().startsWith("pt"))
+    || null;
+}
+
+function say(text) {
+  if(!voiceEnabled || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+
+  const clean = String(text).replace(/[*_#`]/g,"").replace(/\s+/g," ").trim();
+  const utterance = new SpeechSynthesisUtterance(clean);
+  utterance.lang = "pt-BR";
+  utterance.rate = 0.94;
+  utterance.pitch = 1.04;
+  utterance.volume = 1;
+
+  const voice = getBrazilianVoice();
+  if(voice) utterance.voice = voice;
+
+  utterance.onstart = ()=>$("voiceStatus").textContent="🔊 A IA está falando...";
+  utterance.onend = ()=>$("voiceStatus").textContent="Voz pronta para conversar.";
+  utterance.onerror = ()=>$("voiceStatus").textContent="Clique em Ativar voz para liberar a fala.";
+
+  speechSynthesis.speak(utterance);
+}
+
+$("activateVoice").onclick = () => {
+  voiceEnabled = true;
+  say("Olá! Minha voz está ativada. Vamos conversar sobre nossa estação meteorológica!");
+  $("voiceStatus").textContent = "Voz ativada.";
+};
+
+$("stopVoice").onclick = () => {
+  voiceEnabled = false;
+  if("speechSynthesis" in window) speechSynthesis.cancel();
+  $("voiceStatus").textContent = "Voz silenciada.";
+};
+
+/* CONVERSA */
+
+function addMessage(text,who) {
+  const div = document.createElement("div");
+  div.className = "bubble " + who;
+  div.textContent = text;
+  $("chat").appendChild(div);
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+function remember(text) {
+  facts.push({text,time:new Date().toISOString()});
+  if(facts.length>100) facts.shift();
+  saveData();
+}
+
+function localBrain(question) {
+  const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const last = readings[readings.length-1];
+
+  if(q.includes("compar") || q.includes("outras cidades") || q.includes("outras estacoes") || q.includes("mais quente") || q.includes("mais fria") || q.includes("mais frio") || q.includes("menor temperatura") || q.includes("maior temperatura entre")) {
+    const all = getComparisonData();
+    if(!all.length) return "Ainda não há dados suficientes para comparar as cidades. Conecte o HC-05 para incluir Guarapuava e cadastre outras cidades na seção de comparação.";
+    const warm = [...all].sort((a,b)=>b.temp-a.temp)[0];
+    const cold = [...all].sort((a,b)=>a.temp-b.temp)[0];
+    return "Na comparação cadastrada, a cidade mais quente é "+warm.city+", com "+fmt(warm.temp)+" °C. A mais fria é "+cold.city+", com "+fmt(cold.temp)+" °C. Estou considerando "+all.length+" cidades. Esses valores vêm das medições registradas no site, não de uma previsão automática.";
+  }
+
+  if(/\b(lembre|memorize|guarde|salve)\b/.test(q)) {
+    const fact = question.replace(/^(lembre|memorize|guarde|salve)(-se)?( que)?\s*/i,"").trim();
+    if(fact) {
+      remember(fact);
+      return "Pronto! Guardei essa informação na minha memória local. Vou poder consultá-la nas próximas conversas neste navegador.";
+    }
+  }
+
+  if(q.includes("o que voce lembra") || q.includes("minha memoria")) {
+    return facts.length ? "Estas são as informações que guardei: "+facts.map(x=>x.text).join(". ") : "Ainda não tenho informações pessoais guardadas. Você pode dizer: lembre que minha estação fica no Paraná.";
+  }
+
+  if(q.includes("quem e voce")) return "Eu sou a Paraná Weather AI! Sou a assistente virtual criada para acompanhar e explicar sua estação meteorológica. Posso conversar sobre o projeto, ensinar meteorologia, explicar os sensores, ajudar com o Arduino e pensar em melhorias. Também posso analisar as medições que chegam à estação.";
+
+  if(q.includes("o que e a estacao") || q.includes("para que serve") || q.includes("objetivo")) return "Nossa estação meteorológica é um projeto de monitoramento ambiental. Ela utiliza sensores conectados ao Arduino para coletar informações do ambiente. O site recebe essas informações, organiza o histórico, apresenta gráficos e permite que a inteligência artificial explique o funcionamento do projeto.";
+
+  if(q.includes("como funciona") || q.includes("funcionamento")) return "O funcionamento acontece em etapas! Primeiro, os sensores captam informações do ambiente. Depois, o Arduino lê os sinais elétricos e envia os valores pela comunicação Bluetooth do HC-05. O navegador recebe os dados, registra tudo no histórico e atualiza os gráficos. Eu fico aqui para explicar o projeto e ajudar a interpretar o que está acontecendo.";
+
+  if(q.includes("arduino")) return "O Arduino é o controlador eletrônico da nossa estação. Ele recebe os sinais dos sensores, transforma esses sinais em valores e envia as informações ao computador. No nosso projeto, a comunicação com o site acontece pela porta serial Bluetooth do HC-05.";
+
+  if(q.includes("sensor")) return "Os sensores são os sentidos da estação! Eles percebem características físicas do ambiente e transformam essas informações em sinais que o Arduino consegue ler. Podemos adicionar sensores de temperatura, umidade, pressão, chuva, vento e luminosidade.";
+
+  if(q.includes("temperatura")) {
+    if(last && (q.includes("atual") || q.includes("agora") || q.includes("quanto"))) return "A última leitura recebida pela estação foi de "+fmt(last.temp)+" graus Celsius, com umidade de "+fmt(last.humidity)+" por cento.";
+    return "A temperatura indica o estado térmico do ambiente. É uma das informações mais importantes de uma estação meteorológica. Podemos acompanhar sua evolução ao longo do tempo e comparar diferentes períodos.";
+  }
+
+  if(q.includes("umidade")) return "A umidade relativa indica quanto vapor de água existe no ar em relação ao máximo que ele poderia conter naquela temperatura. Ela é expressa em porcentagem. A temperatura e a umidade juntas ajudam a compreender melhor as condições do ambiente.";
+
+  if(q.includes("chuva") || q.includes("pluviometro")) return "A chuva acontece quando gotículas de água nas nuvens crescem e ficam pesadas o suficiente para cair. Nossa estação pode ganhar um pluviômetro para medir a quantidade de chuva acumulada.";
+
+  if(q.includes("pressao")) return "A pressão atmosférica é a força exercida pelo peso do ar. Ela é muito útil para acompanhar mudanças no tempo. Podemos adicionar um BMP280 ou BME280 à estação para medir pressão atmosférica.";
+
+  if(q.includes("vento") || q.includes("anemometro")) return "O vento é o movimento do ar. Para medir sua velocidade, podemos instalar um anemômetro. Para descobrir sua direção, podemos utilizar um sensor de direção.";
+
+  if(q.includes("nuvem")) return "As nuvens são formadas por pequenas gotículas de água ou cristais de gelo suspensos na atmosfera. Existem vários tipos, como cirros, cúmulos e estratos.";
+
+  if(q.includes("grafico")) return "Os gráficos transformam os registros da estação em informações visuais. Temos gráficos de linha, barras, pizza, rosca, radar, área polar, dispersão e bolhas. Eles são atualizados quando chegam novas medições e também a cada hora.";
+
+  if(q.includes("memoria") || q.includes("historico")) return "A estação possui um pequeno banco de dados local no navegador. Ele guarda as medições, as conversas e as informações que você pedir para eu lembrar. Esses registros ficam neste aparelho e navegador.";
+
+  if(q.includes("melhorar") || q.includes("melhoria") || q.includes("adicionar")) return "Podemos evoluir bastante a estação! Algumas ideias são adicionar um sensor de pressão BMP280, um pluviômetro, um anemômetro, um sensor de luminosidade e um relógio de tempo real. Também podemos criar alertas meteorológicos, mapas, relatórios e gráficos comparativos.";
+
+  if(q.includes("previsao")) return "Uma previsão meteorológica confiável precisa de várias informações, como temperatura, umidade, pressão atmosférica, vento e precipitação. Nossa estação pode coletar parte desses dados, mas não deve inventar uma previsão usando apenas temperatura e umidade.";
+
+  if(q.includes("hall")) return "O sensor Hall detecta campos magnéticos. Dependendo do modelo, pode fornecer uma leitura analógica ou uma saída digital. Ele não mede diretamente chuva, vento ou temperatura.";
+
+  if(q.includes("oi") || q.includes("ola") || q.includes("bom dia") || q.includes("boa tarde")) return "Olá! Que bom ter você por aqui. Nossa estação está pronta para conversar. Podemos falar sobre o Arduino, os sensores, meteorologia, os gráficos ou as próximas melhorias do projeto.";
+
+  if(q.includes("obrigado") || q.includes("obrigada")) return "Por nada! Estou aqui para ajudar a desenvolver nossa estação. Sempre podemos aprender mais, testar componentes e melhorar o projeto.";
+
+  if(q.includes("maior temperatura") || q.includes("temperatura maxima")) {
+    if(!readings.length) return "Ainda não tenho medições reais.";
+    return "A maior temperatura registrada neste histórico é "+fmt(Math.max(...readings.map(r=>r.temp)))+" graus Celsius.";
+  }
+
+  if(q.includes("temperatura atual") || q.includes("quanto esta fazendo")) {
+    if(!last) return "Ainda não recebi dados do Arduino. Conecte a estação para consultar a última medição.";
+    return "A última leitura recebida foi de "+fmt(last.temp)+" graus Celsius, com umidade de "+fmt(last.humidity)+" por cento.";
+  }
+
+  if(q.includes("ajuda") || q.includes("assuntos")) return "Podemos conversar sobre o projeto da estação, Arduino, sensores, temperatura, umidade, chuva, pressão atmosférica, vento, nuvens, gráficos, memória, programação, melhorias e comparar as cidades cadastradas no painel.";
+
+  return "Legal! Quero entender melhor o que você está pensando. Nossa conversa pode envolver a estação meteorológica, seus componentes, o Arduino, programação, meteorologia ou ideias para evoluir o projeto. Pode me explicar um pouco mais?";
+}
+
+function sendMessage() {
+  const q = $("question").value.trim();
+  if(!q) return;
+  $("question").value="";
+  addMessage(q,"user");
+  const a=localBrain(q);
+
+  setTimeout(()=>{
+    addMessage(a,"bot");
+    conversation.push({q,a,time:new Date().toISOString()});
+    if(conversation.length>300) conversation=conversation.slice(-300);
+    saveData();
+    say(a);
+  },350);
+}
+
+$("send").onclick=sendMessage;
+$("question").addEventListener("keydown",e=>{if(e.key==="Enter")sendMessage();});
+
+const greeting="Olá! Seja bem-vindo à Paraná Weather AI. Eu sou a inteligência artificial da sua estação meteorológica. Minha função é conversar com você sobre o projeto, explicar como o Arduino e os sensores funcionam, falar sobre meteorologia e ajudar a planejar novas melhorias. Também posso acompanhar as medições que chegam da estação e explicar os gráficos e comparar Guarapuava com outras cidades cadastradas do Paraná. Estou pronta! Vamos explorar o clima juntos?";
+
+function startGreeting() {
+  addMessage(greeting,"bot");
+  say(greeting);
+}
+
+/* RECONHECIMENTO DE VOZ */
+
+$("listen").onclick=()=>{
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition) {
+    $("voiceStatus").textContent="Reconhecimento de voz não disponível neste navegador.";
+    return;
+  }
+
+  const rec=new SpeechRecognition();
+  rec.lang="pt-BR";
+  rec.interimResults=false;
+  rec.maxAlternatives=1;
+  $("voiceStatus").textContent="🎙️ Estou ouvindo...";
+
+  rec.onresult=e=>{
+    $("question").value=e.results[0][0].transcript;
+    sendMessage();
+  };
+  rec.onerror=()=>{$("voiceStatus").textContent="Não consegui ouvir. Confira a permissão do microfone.";};
+  rec.onend=()=>{
+    if(!$("voiceStatus").textContent.includes("Não consegui")) $("voiceStatus").textContent="Voz pronta para conversar.";
+  };
+
+  try { rec.start(); }
+  catch(e) { $("voiceStatus").textContent="O microfone já está em uso. Tente novamente."; }
+};
+
+/* DADOS DA ESTAÇÃO */
+
+function addReading(r) {
+  if(!Number.isFinite(Number(r.temp)) || !Number.isFinite(Number(r.humidity))) return;
+  readings.push(r);
+  if(readings.length>2000) readings.shift();
+  saveData();
+  render();
+}
+
+function parseLine(line) {
+  const text=String(line).trim();
+  if(!text) return;
+
+  if(/[A-Z_]+\s*=/.test(text.toUpperCase())) {
+    const values={};
+    text.split(/[;,]/).forEach(part=>{
+      const pair=part.split("=");
+      if(pair.length<2) return;
+      const key=pair[0].trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+      const value=Number(pair.slice(1).join("=").trim().replace(",","."));
+      if(Number.isFinite(value)) values[key]=value;
+    });
+
+    const t=values.TEMP ?? values.TEMPERATURA;
+    const h=values.UMIDADE ?? values.HUMIDADE ?? values.HUM;
+    const a=values.HALLA ?? values.HALLAO ?? values.HALLANALOGICO ?? values.A0;
+    const d=values.HALLD ?? values.HALLDIGITAL ?? values.DO;
+    if([t,h,a,d].every(v=>Number.isFinite(Number(v)))) {
+      addReading({time:new Date().toISOString(),temp:Number(t),humidity:Number(h),hallA:Number(a),hallD:Number(d)});
+    }
+    return;
+  }
+
+  let parts=text.split(/[;,]/).map(x=>x.trim());
+  if(parts.length && /^(DADOS|DATA|SENSOR|LEITURA)$/i.test(parts[0])) parts.shift();
+  const nums=parts.map(x=>Number(x.replace(",", ".")));
+  if(nums.some(n=>!Number.isFinite(n))) return;
+
+  let t,h,a,d;
+  if(nums.length===4) {
+    [t,h,a,d]=nums;
+  } else if(nums.length===5) {
+    [t,h,a,d]=nums.slice(1);
+  } else {
+    return;
+  }
+
+  addReading({time:new Date().toISOString(),temp:t,humidity:h,hallA:a,hallD:d});
+}
+
+/* CONEXÃO BLUETOOTH HC-05
+   Emparelhe o HC-05 no Windows antes de clicar em Conectar.
+   No Chrome/Edge, o HC-05 aparece como uma porta serial Bluetooth.
+   Velocidade padrão do módulo: 9600 baud.
+*/
+async function closeSerialPort() {
+  stopSerial=true;
+  if(reader) {
+    try { await reader.cancel(); } catch(e) {}
+    try { reader.releaseLock(); } catch(e) {}
+    reader=null;
+  }
+  if(port) {
+    try { await port.close(); } catch(e) {}
+  }
+  serialReading=false;
+  serialConnecting=false;
+  return true;
+}
+
+$("connect").onclick=async()=>{
+  if(!("serial" in navigator)) {
+    $("serialMsg").textContent="Use Chrome ou Edge atualizado em um site HTTPS para conectar o HC-05 por Bluetooth.";
+    return;
+  }
+  if(serialConnecting) return;
+  if(serialReading && reader) {
+    $("serialMsg").textContent="HC-05 já conectado! Recebendo dados Bluetooth...";
+    return;
+  }
+
+  serialConnecting=true;
+  stopSerial=false;
+  $("connect").disabled=true;
+  $("serialMsg").textContent="Selecione a porta Bluetooth do HC-05...";
+
+  try {
+    // O usuário seleciona a porta COM Bluetooth criada pelo Windows.
+    port=await navigator.serial.requestPort();
+
+    if(port.readable && port.readable.locked) {
+      throw new Error("A porta já está sendo usada por outro programa ou aba. Feche essa conexão e tente novamente.");
+    }
+
+    try {
+      await port.open({baudRate:9600});
+    } catch(openError) {
+      if(openError.name==="InvalidStateError") {
+        try { await port.close(); } catch(e) {}
+        await port.open({baudRate:9600});
+      } else {
+        throw openError;
+      }
+    }
+
+    if(!port.readable) throw new Error("A porta abriu, mas não está recebendo dados. Confira se o HC-05 está ligado e emparelhado.");
+
+    reader=port.readable.getReader();
+    serialReading=true;
+    $("serialMsg").textContent="HC-05 conectado! Aguardando dados do Arduino...";
+    $("connectionStatus").textContent="● HC-05 conectado";
+
+    const decoder=new TextDecoder();
+    let buffer="";
+    while(!stopSerial && reader) {
+      const result=await reader.read();
+      if(result.done) break;
+      if(result.value) {
+        buffer+=decoder.decode(result.value,{stream:true});
+        const lines=buffer.split(/\r?\n/);
+        buffer=lines.pop() || "";
+        for(const line of lines) if(line.trim()) parseLine(line);
+        if(buffer.length>500) buffer="";
+      }
+    }
+    if(!stopSerial) $("serialMsg").textContent="Conexão Bluetooth encerrada. Você pode conectar novamente.";
+  } catch(e) {
+    $("serialMsg").textContent="Falha na conexão Bluetooth: "+(e.message||"Erro desconhecido");
+    $("connectionStatus").textContent="● Modo local";
+    console.error("Erro HC-05:",e);
+  } finally {
+    const oldReader=reader;
+    reader=null;
+    serialReading=false;
+    serialConnecting=false;
+    $("connect").disabled=false;
+    if(oldReader) {
+      try { oldReader.releaseLock(); } catch(e) {}
+    }
+    if(port) {
+      try { await port.close(); } catch(e) {}
+    }
+    if(!stopSerial) $("connectionStatus").textContent="● Modo local";
+  }
+};
+
+$("disconnect").onclick=async()=>{
+  stopSerial=true;
+  if(reader) {
+    try { await reader.cancel(); } catch(e) {}
+  }
+  $("serialMsg").textContent="Desconectando HC-05...";
+  $("connectionStatus").textContent="● Modo local";
+  await closeSerialPort();
+  $("serialMsg").textContent="HC-05 desconectado.";
+};
+
+if("serial" in navigator) {
+  navigator.serial.addEventListener("disconnect",event=>{
+    if(port && event.target===port) {
+      stopSerial=true;
+      reader=null;
+      serialReading=false;
+      serialConnecting=false;
+      $("connectionStatus").textContent="● Modo local";
+      $("serialMsg").textContent="HC-05 desconectado. Confira a alimentação e o emparelhamento.";
+    }
+  });
+}
+
+/* DEMONSTRAÇÃO */
+
+$("demo").onclick=()=>{
+  for(let i=0;i<12;i++) {
+    addReading({
+      time:new Date(Date.now()-(11-i)*60000).toISOString(),
+      temp:22.5+i*.35,
+      humidity:72-i*1.1,
+      hallA:500+i*4,
+      hallD:i%2
+    });
+  }
+  $("serialMsg").textContent="Dados de demonstração carregados. Não são medições reais.";
+};
+
+/* COMPARAÇÃO ENTRE CIDADES */
+
+function getComparisonData() {
+  const data=stations.map(s=>({
+    city:s.city,
+    temp:Number(s.temp),
+    humidity:Number(s.humidity),
+    source:s.source||"Cadastro manual",
+    time:s.time,
+    id:s.id
+  }));
+
+  const last=readings[readings.length-1];
+
+  if(last) {
+    data.unshift({
+      city:"Guarapuava",
+      temp:Number(last.temp),
+      humidity:Number(last.humidity),
+      source:"Estação via HC-05",
+      time:last.time,
+      id:"guarapuava-live"
+    });
+  }
+
+  return data.filter(x=>Number.isFinite(x.temp)&&Number.isFinite(x.humidity));
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function renderComparison() {
+  const data=getComparisonData();
+  const body=$("stationRows");
+  if(!body) return;
+
+  body.innerHTML=stations.length
+    ? stations.slice().reverse().map(s=>`
+      <tr>
+        <td>${escapeHTML(s.city)}</td>
+        <td>${fmt(s.temp)} °C</td>
+        <td>${fmt(s.humidity)}%</td>
+        <td>${escapeHTML(s.source||"Cadastro manual")}<br><small>${s.time?new Date(s.time).toLocaleString("pt-BR"):""}</small></td>
+        <td><button class="ghost" type="button" data-delete-station="${escapeHTML(s.id)}">Excluir</button></td>
+      </tr>`).join("")
+    : '<tr><td colspan="5">Cadastre outras cidades para começar a comparação.</td></tr>';
+
+  const warm=data.length?[...data].sort((a,b)=>b.temp-a.temp)[0]:null;
+  const cold=data.length?[...data].sort((a,b)=>a.temp-b.temp)[0]:null;
+
+  $("warmestCity").textContent=warm?warm.city:"--";
+  $("warmestTemp").textContent=warm?fmt(warm.temp)+" °C":"Sem dados";
+  $("coldestCity").textContent=cold?cold.city:"--";
+  $("coldestTemp").textContent=cold?fmt(cold.temp)+" °C":"Sem dados";
+  $("cityCount").textContent=data.length;
+
+  if(stationChart) {
+    stationChart.destroy();
+    stationChart=null;
+  }
+
+  const canvas=$("stationChart");
+
+  // A comparação em tabela continua funcionando mesmo sem Chart.js.
+  if(typeof Chart === "undefined") {
+    const hint=$("comparisonStatus");
+    if(hint) hint.textContent="Tabela de comparação disponível. Os gráficos serão ativados quando a biblioteca carregar.";
+    return;
+  }
+
+  if(canvas) {
+    stationChart=new Chart(canvas,{
+      type:"bar",
+      data:{
+        labels:data.map(x=>x.city),
+        datasets:[
+          {label:"Temperatura (°C)",data:data.map(x=>x.temp),backgroundColor:"#4dd9c0"},
+          {label:"Umidade (%)",data:data.map(x=>x.humidity),backgroundColor:"#55c8ff"}
+        ]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:true,
+        plugins:{legend:{labels:{color:"#c9d9e7"}}},
+        scales:{
+          x:{ticks:{color:"#91a7bb"},grid:{color:"#ffffff12"}},
+          y:{beginAtZero:true,ticks:{color:"#91a7bb"},grid:{color:"#ffffff12"}}
+        }
+      }
+    });
+  }
+
+  $("comparisonStatus").textContent=data.length
+    ?"Comparação atualizada. Guarapuava usa a última leitura recebida pelo HC-05; as demais cidades usam os valores cadastrados."
+    :"Aguardando dados do Arduino e cadastro de outras cidades.";
+}
+
+$("stationForm").addEventListener("submit",e=>{
+  e.preventDefault();
+
+  const city=$("stationCity").value.trim();
+  const temp=Number($("stationTemp").value);
+  const humidity=Number($("stationHumidity").value);
+
+  if(!city || !Number.isFinite(temp) || !Number.isFinite(humidity) || humidity<0 || humidity>100) {
+    $("comparisonStatus").textContent="Confira a cidade, a temperatura e a umidade (0 a 100%).";
+    return;
+  }
+
+  stations.push({
+    id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+    city,
+    temp,
+    humidity,
+    source:$("stationSource").value.trim()||"Cadastro manual",
+    time:new Date().toISOString()
+  });
+
+  saveData();
+  e.target.reset();
+  renderComparison();
+});
+
+$("stationRows").addEventListener("click",e=>{
+  const button=e.target.closest("[data-delete-station]");
+  if(!button) return;
+  stations=stations.filter(s=>String(s.id)!==button.dataset.deleteStation);
+  saveData();
+  renderComparison();
+});
+
+/* GRÁFICOS */
+
+function hourlyData() {
+  const map=new Map();
+
+  readings.forEach(r=>{
+    const date=new Date(r.time);
+    if(Number.isNaN(date.getTime())) return;
+    date.setMinutes(0,0,0);
+    const key=date.toISOString();
+
+    if(!map.has(key)) map.set(key,{time:date,temp:0,humidity:0,hall:0,count:0});
+
+    const b=map.get(key);
+    b.temp+=Number(r.temp)||0;
+    b.humidity+=Number(r.humidity)||0;
+    b.hall+=Number(r.hallA)||0;
+    b.count++;
+  });
+
+  return [...map.values()].sort((a,b)=>a.time-b.time).slice(-24).map(b=>({
+    time:b.time,
+    temp:b.temp/b.count,
+    humidity:b.humidity/b.count,
+    hall:b.hall/b.count,
+    count:b.count
+  }));
+}
+
+function makeChart(id,type,data,options={}) {
+  const ctx=$(id);
+  if(!ctx) return;
+
+  if(charts[id]) {
+    charts[id].destroy();
+    delete charts[id];
+  }
+
+  charts[id]=new Chart(ctx,{
+    type,
+    data,
+    options:{
+      responsive:true,
+      maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:"#c9d9e7"}}},
+      ...options
+    }
+  });
+}
+
+function drawCharts() {
+  if(typeof Chart==="undefined") {
+    $("chartStatus").textContent="Não foi possível carregar a biblioteca de gráficos. Verifique sua conexão com a internet.";
+    return;
+  }
+
+  const b=hourlyData();
+  const labels=b.map(x=>new Date(x.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+  const temps=b.map(x=>x.temp);
+  const humidity=b.map(x=>x.humidity);
+  const halls=b.map(x=>x.hall);
+
+  const axes={
+    scales:{
+      x:{ticks:{color:"#91a7bb"},grid:{color:"#ffffff12"}},
+      y:{ticks:{color:"#91a7bb"},grid:{color:"#ffffff12"}}
+    }
+  };
+
+  makeChart("lineChart","line",{
+    labels,
+    datasets:[{label:"Temperatura °C",data:temps,borderColor:"#ffb454",backgroundColor:"#ffb45433",fill:true,tension:.35}]
+  },axes);
+
+  makeChart("barChart","bar",{
+    labels,
+    datasets:[{label:"Temperatura °C",data:temps,backgroundColor:"#4dd9c0"}]
+  },axes);
+
+  makeChart("pieChart","pie",{
+    labels:["Até 20°C","20 a 25°C","25 a 30°C","Acima de 30°C"],
+    datasets:[{
+      data:[
+        temps.filter(x=>x<=20).length,
+        temps.filter(x=>x>20&&x<=25).length,
+        temps.filter(x=>x>25&&x<=30).length,
+        temps.filter(x=>x>30).length
+      ],
+      backgroundColor:["#55c8ff","#4dd9c0","#ffb454","#ff647c"]
+    }]
+  });
+
+  makeChart("doughnutChart","doughnut",{
+    labels:["Umidade média","Diferença até 100%"],
+    datasets:[{
+      data:[
+        humidity.length?humidity[humidity.length-1]:0,
+        humidity.length?100-humidity[humidity.length-1]:100
+      ],
+      backgroundColor:["#55c8ff","#203449"]
+    }]
+  });
+
+  makeChart("radarChart","radar",{
+    labels:["Temperatura","Umidade","Hall analógico"],
+    datasets:[{
+      label:"Última leitura",
+      data:b.length?[temps[temps.length-1],humidity[humidity.length-1],halls[halls.length-1]/10]:[0,0,0],
+      borderColor:"#b99aff",
+      backgroundColor:"#b99aff33"
+    }]
+  });
+
+  makeChart("polarChart","polarArea",{
+    labels,
+    datasets:[{
+      label:"Temperatura",
+      data:temps,
+      backgroundColor:labels.map((_,i)=>["#4dd9c0","#55c8ff","#ffb454","#b99aff"][i%4])
+    }]
+  });
+
+  makeChart("scatterChart","scatter",{
+    datasets:[{
+      label:"Temperatura x Umidade",
+      data:b.map(x=>({x:x.temp,y:x.humidity})),
+      backgroundColor:"#55c8ff"
+    }]
+  },axes);
+
+  makeChart("bubbleChart","bubble",{
+    datasets:[{
+      label:"Quantidade de leituras por hora",
+      data:b.map((x,i)=>({x:i,y:x.temp,r:Math.min(20,Math.max(4,x.count*3))})),
+      backgroundColor:"#4dd9c099"
+    }]
+  },axes);
+
+  $("chartStatus").textContent=b.length
+    ?"Última atualização: "+new Date().toLocaleTimeString("pt-BR")
+    :"Aguardando medições reais.";
+}
+
+/* ANÁLISE E PAINEL */
+
+function analyze() {
+  if(!readings.length) return "Ainda não recebi medições. Conecte o HC-05 para começar a acompanhar a estação.";
+
+  const last=readings[readings.length-1];
+  const temps=readings.map(x=>Number(x.temp)).filter(Number.isFinite);
+  const avg=temps.reduce((a,b)=>a+b,0)/temps.length;
+  const max=Math.max(...temps);
+  const min=Math.min(...temps);
+
+  const alert=last.temp>=30
+    ?"Temperatura elevada para os limites definidos neste projeto."
+    :last.temp>25
+      ?"Temperatura em observação."
+      :"Temperatura dentro da faixa normal definida para este projeto.";
+
+  return alert+" Média registrada: "+fmt(avg)+" °C. Mínima: "+fmt(min)+" °C. Máxima: "+fmt(max)+" °C. Umidade atual: "+fmt(last.humidity)+"%.";
+}
+
+function render() {
+  const last=readings[readings.length-1];
+
+  $("temp").textContent=last?fmt(last.temp)+" °C":"-- °C";
+  $("humidity").textContent=last?fmt(last.humidity)+" %":"-- %";
+  $("hallA").textContent=last?last.hallA:"--";
+  $("count").textContent=readings.length;
+
+  $("tempNote").textContent=last
+    ?last.temp>=30?"Temperatura elevada":last.temp>25?"Em observação":"Faixa normal definida"
+    :"Aguardando leitura";
+
+  $("analysis").textContent=analyze();
+
+  $("rows").innerHTML=readings.slice(-30).reverse().map(r=>`
+    <tr>
+      <td>${new Date(r.time).toLocaleString("pt-BR")}</td>
+      <td>${fmt(r.temp)} °C</td>
+      <td>${fmt(r.humidity)}%</td>
+      <td>${escapeHTML(r.hallA)}</td>
+      <td>${escapeHTML(r.hallD)}</td>
+    </tr>`).join("")||'<tr><td colspan="5">Nenhuma medição.</td></tr>';
+
+  drawCharts();
+  renderComparison();
+}
+
+$("speakAnalysis").onclick=()=>say(analyze());
+
+/* EXPORTAÇÃO E LIMPEZA */
+
+$("export").onclick=()=>{
+  const csv=[
+    "DataHora;Temperatura;Umidade;HallA0;HallDigital",
+    ...readings.map(r=>`${r.time};${r.temp};${r.humidity};${r.hallA};${r.hallD}`)
+  ].join("\n");
+
+  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="parana-weather.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+$("clear").onclick=()=>{
+  if(confirm("Deseja apagar todas as medições deste navegador?")) {
+    readings=[];
+    saveData();
+    render();
+  }
+};
+
+/* INICIALIZAÇÃO */
+
+
+// Segurança: a tela de carregamento nunca fica presa, mesmo se algum
+// gráfico, recurso externo ou função de inicialização apresentar erro.
+function loadChartLibrary(){
+  if(typeof Chart!=="undefined"){
+    try { drawCharts(); renderComparison(); } catch(error){ console.error("Erro nos gráficos:",error); }
+    return;
+  }
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/chart.js";
+  script.async=true;
+  script.onload=()=>{
+    try { drawCharts(); renderComparison(); }
+    catch(error){ console.error("Erro ao desenhar gráficos:",error); }
+  };
+  script.onerror=()=>{
+    const status=$("chartStatus");
+    if(status) status.textContent="Gráficos indisponíveis no momento. O painel e a conexão Bluetooth continuam funcionando.";
+  };
+  document.head.appendChild(script);
+}
+
+window.addEventListener("load",()=>{
+  // A interface já está visível. Nenhuma biblioteca externa bloqueia a página.
+  try {
+    render();
+  } catch(error) {
+    console.error("Erro ao iniciar o painel:",error);
+    const status=$("chartStatus");
+    if(status) status.textContent="O painel abriu, mas houve um erro em algum componente. Veja o console do navegador.";
+  }
+
+  try {
+    conversation.slice(-20).forEach(m=>{
+      addMessage(m.q,"user");
+      addMessage(m.a,"bot");
+    });
+    if(!conversation.length) startGreeting();
+    else addMessage("Já estamos de volta! Podemos continuar nossa conversa sobre a estação.","bot");
+  } catch(error) {
+    console.error("Erro ao iniciar a conversa da IA:",error);
+  }
+
+  loadChartLibrary();
+});
+
+// Atualização horária isolada: falhas em gráficos não travam a interface.
+setInterval(()=>{
+  try { drawCharts(); } catch(error) { console.error("Erro na atualização horária dos gráficos:",error); }
+  try { renderComparison(); } catch(error) { console.error("Erro na atualização da comparação:",error); }
+},60*60*1000);
+
+window.addEventListener("resize",()=>{
+  if(Object.keys(charts).length) drawCharts();
+});
+
+if("speechSynthesis" in window) {
+  speechSynthesis.onvoiceschanged=()=>{};
+}
+</script>
+</body>
+</html>
